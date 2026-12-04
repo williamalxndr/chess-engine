@@ -1,4 +1,4 @@
-# Chess Zero
+# AlphaZero 
 
 An AlphaZero-style chess engine combining **Monte Carlo Tree Search (MCTS)** with a **policy-value neural network**, trained through self-play
 
