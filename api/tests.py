@@ -162,6 +162,34 @@ class EvaluateRouteTest(unittest.TestCase):
         self.assertEqual(response.get_json()["message"], "illegal move 'e2e5'")
 
 
+class MoveRequestTest(unittest.TestCase):
+    def test_rejects_invalid_bodies_before_loading_engine(self):
+        client = app.test_client()
+        with patch("api.routes.get_service") as get_service:
+            for endpoint in ("move", "evaluate"):
+                for body in ("{", "null", "false", "0", '""', "[]"):
+                    with self.subTest(endpoint=endpoint, body=body):
+                        response = client.post(
+                            f"/api/games/chess/{endpoint}",
+                            data=body,
+                            content_type="application/json",
+                        )
+                        self.assertEqual(response.status_code, 400)
+                        self.assertIn("Request body must be a JSON object.",
+                                      response.get_json()["message"])
+            get_service.assert_not_called()
+
+    def test_omitted_body_still_uses_starting_position(self):
+        client = app.test_client()
+        for endpoint in ("move", "evaluate"):
+            with self.subTest(endpoint=endpoint):
+                service = FakeChessService()
+                with patch("api.routes.get_service", return_value=service):
+                    response = client.post(f"/api/games/chess/{endpoint}")
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(service.calls, [{"fen": None, "moves": []}])
+
+
 class StaticFrontendTest(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()

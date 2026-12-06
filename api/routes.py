@@ -13,6 +13,14 @@ from marshmallow import ValidationError
 
 api_bp = Blueprint('main', __name__)
 
+
+def _read_move_request():
+    payload = request.get_json(silent=True) if request.get_data() else {}
+    if not isinstance(payload, dict):
+        raise ValidationError("Request body must be a JSON object.")
+    return MoveRequest().load(payload)
+
+
 @api_bp.route("/games/<game>/move", methods=["POST"])
 def move(game):
     """
@@ -25,9 +33,13 @@ def move(game):
     """
     success_schema = SuccessResponse()
     error_schema = ErrorResponse()
-    move_request_schema = MoveRequest()
     move_response_schema = MoveResponse()
-    
+
+    try:
+        move_data = _read_move_request()
+    except ValidationError as err:
+        return jsonify(error_schema.dump({"message": err.messages})), 400
+
     try:
         game_service = get_service(game)
     except KeyError:
@@ -35,18 +47,6 @@ def move(game):
             error_schema.dump(
                 {
                     "message": f"unrecognized game, currently listed games are {LISTED_GAMES}"
-                }
-            )
-        ), 400
-
-    try:
-        payload = request.get_json(silent=True) or {}
-        move_data = move_request_schema.load(payload)
-    except ValidationError as err:
-        return jsonify(
-            error_schema.dump(
-                {
-                    "message": err.messages
                 }
             )
         ), 400
@@ -90,8 +90,12 @@ def evaluate(game):
     """
     success_schema = SuccessResponse()
     error_schema = ErrorResponse()
-    move_request_schema = MoveRequest()
     evaluate_response_schema = EvaluateResponse()
+
+    try:
+        move_data = _read_move_request()
+    except ValidationError as err:
+        return jsonify(error_schema.dump({"message": err.messages})), 400
 
     try:
         game_service = get_service(game)
@@ -100,18 +104,6 @@ def evaluate(game):
             error_schema.dump(
                 {
                     "message": f"unrecognized game, currently listed games are {LISTED_GAMES}"
-                }
-            )
-        ), 400
-
-    try:
-        payload = request.get_json(silent=True) or {}
-        move_data = move_request_schema.load(payload)
-    except ValidationError as err:
-        return jsonify(
-            error_schema.dump(
-                {
-                    "message": err.messages
                 }
             )
         ), 400
